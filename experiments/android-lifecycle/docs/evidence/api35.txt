@@ -1,0 +1,75 @@
+launcher_first_repro/broken_ownership
+launcher_first_task
+* Task{6c0e42b #183 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+launchedFromUid=10178 launchedFromPackage=com.google.android.apps.nexuslauncher launchedFromFeature=null userId=0
+Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=app.tensorpass.lifecyclepoc/.MainActivity bnds=[231,697][309,785] }
+state=RESUMED delayedResume=false finishing=false
+launcher_first_after_back
+* Task{6c0e42b #183 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+launchedFromUid=10178 launchedFromPackage=com.google.android.apps.nexuslauncher launchedFromFeature=null userId=0
+Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=app.tensorpass.lifecyclepoc/.MainActivity bnds=[231,697][309,785] }
+state=STOPPED delayedResume=false finishing=false
+1798383786978 LIFECYCLE onCreate instance=act-1 pid=15819 task=183 isTaskRoot=true action=android.intent.action.MAIN data=(none) flags=0x10200000 mode=BROKEN_OWNERSHIP
+1798383786997 BACK mode=BROKEN_OWNERSHIP uses platform root Back
+
+browser_first_repro/broken_ownership
+after_relaunch_task
+* Task{53c5b01 #184 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+Intent { act=android.intent.action.VIEW dat=lifecyclepoc://open?session=site-chrome&url=https://site.example flg=0x10000000 cmp=app.tensorpass.lifecyclepoc/.MainActivity }
+state=RESUMED delayedResume=false finishing=false
+after_back_task
+No matching task records
+1798383792781 LIFECYCLE onCreate instance=act-1 pid=15922 task=184 isTaskRoot=true action=android.intent.action.VIEW data=lifecyclepoc://open?session=site-chrome&url=https://site.example flags=0x10000000 mode=BROKEN_OWNERSHIP
+1798383792789 SESSION start id=site-chrome origin=https://site.example active=1
+1798383792808 BACK mode=BROKEN_OWNERSHIP uses platform root Back
+1798383799888 LIFECYCLE onNewIntent instance=act-1 action=android.intent.action.MAIN data=null flags=0x10600000 task=184
+1798383802295 LIFECYCLE onDestroy instance=act-1 finishing=true changingConfigurations=false task=184
+1798383802296 SESSION endAll count=1 reason=ACTIVITY_DESTROYED
+1798383802296 LOCK locked reason=ACTIVITY_DESTROYED
+
+browser_first_repro/navigation_fix
+after_relaunch_task
+* Task{5735af #185 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+Intent { act=android.intent.action.VIEW dat=lifecyclepoc://open?session=site-chrome&url=https://site.example flg=0x10000000 cmp=app.tensorpass.lifecyclepoc/.MainActivity }
+state=RESUMED delayedResume=false finishing=false
+after_back_task
+* Task{5735af #185 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+Intent { act=android.intent.action.VIEW dat=lifecyclepoc://open?session=site-chrome&url=https://site.example flg=0x10000000 cmp=app.tensorpass.lifecyclepoc/.MainActivity }
+state=STOPPED delayedResume=false finishing=false
+1798383804650 LIFECYCLE onCreate instance=act-1 pid=16072 task=185 isTaskRoot=true action=android.intent.action.VIEW data=lifecyclepoc://open?session=site-chrome&url=https://site.example flags=0x10000000 mode=NAVIGATION_FIX
+1798383804654 SESSION start id=site-chrome origin=https://site.example active=1
+1798383811801 LIFECYCLE onNewIntent instance=act-1 action=android.intent.action.MAIN data=null flags=0x10600000 task=185
+1798383813826 BACK root back: task moved to background instance=act-1 task=185
+
+browser_first_repro/ownership_fix
+after_relaunch_task
+* Task{e26698b #186 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+Intent { act=android.intent.action.VIEW dat=lifecyclepoc://open?session=site-chrome&url=https://site.example flg=0x10000000 cmp=app.tensorpass.lifecyclepoc/.MainActivity }
+state=RESUMED delayedResume=false finishing=false
+after_back_task
+No matching task records
+1798383816500 LIFECYCLE onCreate instance=act-1 pid=16231 task=186 isTaskRoot=true action=android.intent.action.VIEW data=lifecyclepoc://open?session=site-chrome&url=https://site.example flags=0x10000000 mode=OWNERSHIP_FIX
+1798383816502 SESSION start id=site-chrome origin=https://site.example active=1
+1798383816513 BACK mode=OWNERSHIP_FIX uses platform root Back
+1798383823617 LIFECYCLE onNewIntent instance=act-1 action=android.intent.action.MAIN data=null flags=0x10600000 task=186
+1798383826025 LIFECYCLE onDestroy instance=act-1 finishing=true changingConfigurations=false task=186
+
+browser_first_repro/combined
+after_relaunch_task
+* Task{c02b8e0 #187 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+Intent { act=android.intent.action.VIEW dat=lifecyclepoc://open?session=site-chrome&url=https://site.example flg=0x10000000 cmp=app.tensorpass.lifecyclepoc/.MainActivity }
+state=RESUMED delayedResume=false finishing=false
+after_back_task
+* Task{c02b8e0 #187 type=standard A=10230:app.tensorpass.lifecyclepoc U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+launchedFromUid=2000 launchedFromPackage=com.android.shell launchedFromFeature=null userId=0
+Intent { act=android.intent.action.VIEW dat=lifecyclepoc://open?session=site-chrome&url=https://site.example flg=0x10000000 cmp=app.tensorpass.lifecyclepoc/.MainActivity }
+state=STOPPED delayedResume=false finishing=false
+1798383828291 LIFECYCLE onCreate instance=act-1 pid=16365 task=187 isTaskRoot=true action=android.intent.action.VIEW data=lifecyclepoc://open?session=site-chrome&url=https://site.example flags=0x10000000 mode=COMBINED
+1798383828295 SESSION start id=site-chrome origin=https://site.example active=1
+1798383835417 LIFECYCLE onNewIntent instance=act-1 action=android.intent.action.MAIN data=null flags=0x10600000 task=187
+1798383837431 BACK root back: task moved to background instance=act-1 task=187

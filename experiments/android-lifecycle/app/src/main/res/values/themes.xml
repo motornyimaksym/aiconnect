@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose-only UI; a plain framework theme is enough (no AppCompat/Material Components XML theme needed). -->
+    <style name="Theme.LifecyclePoc" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>

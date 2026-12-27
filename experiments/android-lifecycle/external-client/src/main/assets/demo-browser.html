@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+  Manual browser-handover reproduction page.
+
+  Open it in Chrome on the emulator (e.g. `adb push` to /sdcard/Download and open
+  via a file manager, or serve it from any host) and tap "Hand over": Chrome
+  resolves the intent:// URL and launches the wallet with ACTION_VIEW, creating
+  the task root the same way AI Connect's handOverAddress() does.
+
+  The intent:// wrapper is required by Chrome; the underlying ACTION_VIEW intent
+  (scheme lifecyclepoc, host open, session/url query params) is what the wallet
+  actually receives, matching localSession.ts buildBrowserLaunchIntent().
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Connect handover PoC</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; line-height: 1.5; }
+    button { font-size: 1.1rem; padding: 0.6rem 1.2rem; }
+    code { background: #eee; padding: 0.1rem 0.3rem; }
+  </style>
+</head>
+<body>
+  <h1>External site handover</h1>
+  <p>
+    This page stands in for the AI Connect web client. Tapping the button performs the
+    same <code>intent://</code> handover the SDK generates
+    (<code>localSession.ts</code> → <code>handOverAddress()</code>):
+  </p>
+  <p><code>intent://open?session=chrome-demo&amp;url=https%3A%2F%2Fsite.example#Intent;scheme=lifecyclepoc;package=app.tensorpass.lifecyclepoc;end</code></p>
+  <button id="handover">Hand over to the wallet app</button>
+  <script>
+    document.getElementById('handover').addEventListener('click', function () {
+      // The wallet must already be installed; Chrome shows the "open in app" prompt.
+      window.location =
+        'intent://open?session=chrome-demo&url=https%3A%2F%2Fsite.example' +
+        '#Intent;scheme=lifecyclepoc;package=app.tensorpass.lifecyclepoc;end';
+    });
+  </script>
+</body>
+</html>

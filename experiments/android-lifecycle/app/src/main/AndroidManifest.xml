@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      MainActivity is singleTop on purpose:
+      - The reported flow is a single wallet instance per task. With singleTop, a relaunch
+        from the launcher icon (or a second handover) is delivered as onNewIntent() to the
+        existing root ActivityRecord instead of pushing a duplicate instance, which keeps
+        the reproduction faithful to the report (one Back press finishes the task).
+      - launchMode changes here are demonstration scaffolding for the PoC only; the real
+        app's manifest is not public. The navigation fix itself (moveTaskToBack) does not
+        depend on the launch mode.
+    -->
+    <application
+        android:name=".LifecyclePocApp"
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.LifecyclePoc">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:enableOnBackInvokedCallback="true"
+            android:excludeFromRecents="false">
+
+            <!-- Launcher entry point. This is the ACTION_MAIN + CATEGORY_LAUNCHER intent
+                 that ActivityRecord.isMainIntent() accepts. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- External handover entry point, mirroring AI Connect's intent:// handover
+                 (localSession.ts handOverAddress()). A task rooted by this VIEW intent is
+                 the "browser-first" case of issue #1463. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lifecyclepoc" android:host="open" />
+            </intent-filter>
+
+            <!-- Default implementation mode; override per launch with the mode extra
+                 or persistently with the DebugReceiver SET_MODE action. -->
+            <meta-data
+                android:name="poc.mode"
+                android:value="broken_ownership" />
+        </activity>
+
+    </application>
+
+</manifest>
