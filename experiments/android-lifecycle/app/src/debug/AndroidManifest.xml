@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Shell automation only. DUMP prevents ordinary apps invoking these hooks. -->
+        <receiver
+            android:name=".debug.DebugReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="app.tensorpass.lifecyclepoc.SET_MODE" />
+                <action android:name="app.tensorpass.lifecyclepoc.LOCK" />
+                <action android:name="app.tensorpass.lifecyclepoc.UNLOCK" />
+                <action android:name="app.tensorpass.lifecyclepoc.DUMP_DIAGNOSTICS" />
+                <action android:name="app.tensorpass.lifecyclepoc.PROCESS_DEATH_SETUP" />
+                <action android:name="app.tensorpass.lifecyclepoc.PROCESS_DEATH_STATE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
