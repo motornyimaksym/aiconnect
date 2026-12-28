@@ -24,12 +24,23 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'emulator' "$image"
-          echo no | avdmanager create avd -n back -k "$image"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n back -k "$image" -p "$ANDROID_AVD_HOME/back.avd"
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -list-avds | grep -Fx back
           sudo chown "$USER" /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" -avd back -no-window -no-snapshot -no-audio -gpu swiftshader_indirect &
-          trap 'adb emu kill || true' EXIT
-          adb wait-for-device
-          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          "$emulator" -avd back -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          boot_deadline=$((SECONDS + 180))
+          until timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | grep -q '^1'; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= boot_deadline )); then
+              echo "Android emulator did not boot"
+              exit 1
+            fi
+            sleep 2
+          done
           adb shell svc power stayon true
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard

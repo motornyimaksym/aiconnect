@@ -40,12 +40,19 @@ class WalletTest {
     return ActivityScenario.launch(intent)
   }
 
-  private fun connect(scenario: ActivityScenario<WalletActivity>): WalletActivity {
-    lateinit var original: WalletActivity
+  private data class Connected(
+    val activity: WalletActivity,
+    val ids: Set<String>,
+    val deadline: Long,
+    val task: Int,
+  )
+
+  private fun connect(scenario: ActivityScenario<WalletActivity>): Connected {
+    lateinit var original: Connected
     scenario.onActivity { activity ->
-      original = activity
       repeat(2) { activity.findViewById<View>(R.id.start).performClick() }
       assertEquals(2, activity.session.ids.size)
+      original = Connected(activity, activity.session.ids.toSet(), activity.session.deadline, activity.taskId)
     }
     return original
   }
@@ -74,16 +81,13 @@ class WalletTest {
   private fun checkBack(mode: Mode, custom: Boolean) {
     launch(mode).use { scenario ->
       val original = connect(scenario)
-      val ids = original.session.ids
-      val deadline = original.session.deadline
-      val task = original.taskId
       val connected = device.findObject(status).text
       fun verify() = scenario.onActivity {
-        assertSame(original, it)
+        assertSame(original.activity, it)
         assertEquals(mode, it.mode)
-        assertEquals(task, it.taskId)
-        assertEquals(ids, it.session.ids)
-        assertEquals(deadline, it.session.deadline)
+        assertEquals(original.task, it.taskId)
+        assertEquals(original.ids, it.session.ids)
+        assertEquals(original.deadline, it.session.deadline)
       }
       openIcon()
       verify()
@@ -94,7 +98,9 @@ class WalletTest {
         verify()
       } else {
         assertEquals(State.DESTROYED, scenario.state)
-        assertEquals(if (mode == Mode.OWNERSHIP) ids else emptySet(), original.session.ids)
+        lateinit var remainingIds: Set<String>
+        runner.runOnMainSync { remainingIds = original.activity.session.ids.toSet() }
+        assertEquals(if (mode == Mode.OWNERSHIP) original.ids else emptySet(), remainingIds)
         openIcon()
         val screen = device.findObject(status).text
         val locked = context.getString(R.string.status_locked, mode.name)
@@ -112,13 +118,11 @@ class WalletTest {
     for (mode in Mode.entries) {
       launch(mode).use { scenario ->
         val original = connect(scenario)
-        val ids = original.session.ids
-        val deadline = original.session.deadline
         scenario.recreate()
         scenario.onActivity {
           assertEquals(mode, it.mode)
-          assertEquals(if (mode.processOwner) ids else emptySet(), it.session.ids)
-          assertEquals(if (mode.processOwner) deadline else 0L, it.session.deadline)
+          assertEquals(if (mode.processOwner) original.ids else emptySet(), it.session.ids)
+          assertEquals(if (mode.processOwner) original.deadline else 0L, it.session.deadline)
         }
       }
       reset()
