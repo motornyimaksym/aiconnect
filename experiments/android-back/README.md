@@ -1,33 +1,30 @@
-# Android Back after a browser handover
+# Back Lab
 
-A single-screen experiment for the wallet report in `tensorpass/aiconnect#1463`.
-The baseline lets Android handle Back and stores one synthetic session in the
-Activity. The candidate keeps its deadline in process memory and backgrounds
-the task on Back only at the single-window root with an active session.
-Lock clears the deadline. No real wallet, network, keys or SDK changes.
-
-## Reproduce
-
-Use JDK 17, Gradle 9.3.0, Android SDK 36 and one unlocked API 35 emulator.
-From the repository root run:
+Standalone reproduction for `tensorpass/aiconnect#1463`. No wallet, network, AI Connect dependency or real credentials.
+Use JDK 17, Android SDK 36 and one unlocked API 35 emulator with Back Lab visible on Home or the first drawer page.
 
 ```sh
 cd experiments/android-back
-gradle connectedDebugAndroidTest
-gradle installDebug
-adb shell am start -S -n demo.back/.WalletActivity -a android.intent.action.VIEW -d backlab://open --ez baseline true
+./gradlew testDebugUnitTest lintDebug connectedDebugAndroidTest
+./gradlew installDebug
+adb shell am start -S -a android.intent.action.VIEW -c android.intent.category.BROWSABLE \
+  -d backlab://open -p demo.back --es mode BASELINE
 ```
 
-Tap **Start synthetic session**, press Home, reopen **Back Lab** from its icon
-and press Back once. Reopen it again. In the baseline the Activity finishes and
-the session is gone. Repeat the command with `--ez baseline false`. The candidate
-should show the original deadline. Tap **Lock** to end the session.
+Start two synthetic sessions. Press Home, tap Back Lab, press Back once and reopen it from Home.
+Repeat the last command for each mode. Only the mode survives process death.
 
-The tests send MAIN programmatically. The baseline finish assertion targets
-API 34+ because the API 31 and 33 controls retained the Activity. This sample
-combines both changes and has no nested navigation or approval UI.
+| Mode | Back | Owner | Expected on API 35 after external launch |
+| --- | --- | --- | --- |
+| BASELINE | System | Activity | Task finishes, locked |
+| NAVIGATION | Background | Activity | Same task and deadline until recreation |
+| OWNERSHIP | System | Process | Task finishes, sessions survive in the same process |
+| COMBINED | Background | Process | Same task, sessions and deadline |
 
-[Full four-mode study](https://github.com/motornyimaksym/aiconnect/pull/1) ·
-[API 31–36 results](https://github.com/motornyimaksym/aiconnect/blob/b7c613f18d11c21922f6f5da881c625a1c115a41/experiments/android-lifecycle/docs/TEST_REPORT.md) ·
-[Video](https://raw.githubusercontent.com/motornyimaksym/aiconnect/7cdb8687d5af0f4ccb440dfcc775776b5a21e50b/session-demo.mp4) ·
-[Evidence archive](https://raw.githubusercontent.com/motornyimaksym/aiconnect/7cdb8687d5af0f4ccb440dfcc775776b5a21e50b/1463-test-evidence.zip)
+Lock ends both sessions. The first session sets a 30-minute elapsed-time deadline.
+The older API 31 and 33 controls in the [full study][study] kept the task alive.
+This one-screen sample has no approval UI or transport. Its results cannot establish the private wallet's cause.
+
+[Full study, video and test archive][study]
+
+[study]: https://github.com/motornyimaksym/aiconnect/pull/1

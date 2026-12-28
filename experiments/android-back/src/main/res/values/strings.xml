@@ -1,0 +1,11 @@
+<!-- Screen labels and stable view identifiers. -->
+<resources>
+  <string name="app_name" translatable="false">Back Lab</string>
+  <string name="start_session">Start synthetic session</string>
+  <string name="lock_session">Lock</string>
+  <string name="status_locked">%1$s · locked</string>
+  <string name="status_active">%1$s · sessions %2$d · deadline %3$d</string>
+  <item name="start" type="id" />
+  <item name="lock" type="id" />
+  <item name="status" type="id" />
+</resources>

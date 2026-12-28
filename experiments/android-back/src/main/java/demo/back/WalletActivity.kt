@@ -1,8 +1,7 @@
-// Compare an Activity-owned synthetic session with a process-owned session.
+// Compare navigation and session ownership on one screen.
 package demo.back
 
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -11,74 +10,95 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 
 class WalletActivity : ComponentActivity() {
-    private class Session {
-        var deadline = 0L
-        val active get() = SystemClock.elapsedRealtime() < deadline
-    }
-
-    private companion object {
-        // Memory only. A new process starts locked.
-        val processSession = Session()
-    }
-
-    private val baseline by lazy { intent.getBooleanExtra("baseline", false) }
-    private val session by lazy { if (baseline) Session() else processSession }
-    private lateinit var status: TextView
-    private val refresh = Runnable { render() }
-
-    private val rootBack = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            // Recheck expiry because the process may have been suspended.
-            if (!session.active || !isTaskRoot || isInMultiWindowMode) {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                return
-            }
-            if (!moveTaskToBack(false)) finish()
+  lateinit var mode: Mode
+    private set
+  lateinit var session: Session
+    private set
+  private lateinit var status: TextView
+  private val refresh = Runnable { render() }
+  private val rootBack = object : OnBackPressedCallback(false) {
+    override fun handleOnBackPressed() {
+      when (backAction(session.active, isTaskRoot, isInMultiWindowMode) { moveTaskToBack(false) }) {
+        BackAction.MOVED -> Unit
+        BackAction.FINISH -> finish()
+        BackAction.DELEGATE -> {
+          // Delegate once without removing the lifecycle callback.
+          isEnabled = false
+          try {
+            onBackPressedDispatcher.onBackPressed()
+          } finally {
+            render()
+          }
         }
+      }
     }
+  }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        onBackPressedDispatcher.addCallback(this, rootBack)
-        status = TextView(this).apply { textSize = 20f }
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            addView(status)
-            addView(Button(context).apply {
-                text = "Start synthetic session"
-                setOnClickListener {
-                    if (!session.active) session.deadline = SystemClock.elapsedRealtime() + 1_800_000L
-                    render()
-                }
-            })
-            addView(Button(context).apply {
-                text = "Lock"
-                setOnClickListener {
-                    session.deadline = 0
-                    render()
-                }
-            })
-        })
-    }
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    // Store only the selected experiment mode across process restarts.
+    val prefs = getSharedPreferences("experiment", MODE_PRIVATE)
+    val selected = savedInstanceState?.getString("mode") ?: intent.getStringExtra("mode")
+      ?: prefs.getString("mode", null)
+    mode = Mode.entries.firstOrNull { it.name == selected } ?: Mode.BASELINE
+    prefs.edit().putString("mode", mode.name).apply()
+    session = if (mode.processOwner) { (application as WalletApp).session } else { Session() }
+    onBackPressedDispatcher.addCallback(this, rootBack)
+    buildScreen()
+    addOnMultiWindowModeChangedListener { render() }
+  }
 
-    override fun onResume() {
-        super.onResume()
-        render()
+  private fun buildScreen() {
+    status = TextView(this).apply {
+      id = R.id.status
+      textSize = 20f
     }
+    setContentView(LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER
+      addView(status)
+      addView(button(R.id.start, R.string.start_session, session::start))
+      addView(button(R.id.lock, R.string.lock_session, session::lock))
+    })
+  }
 
-    override fun onPause() {
-        status.removeCallbacks(refresh)
-        super.onPause()
-    }
+  private fun button(viewId: Int, label: Int, action: () -> Unit) = Button(this).apply {
+    id = viewId
+    setText(label)
+    setOnClickListener { action(); render() }
+  }
 
-    private fun render() {
-        status.removeCallbacks(refresh)
-        val remaining = session.deadline - SystemClock.elapsedRealtime()
-        val mode = if (baseline) "Activity" else "Process"
-        status.text = if (remaining > 0) "$mode · connected until ${session.deadline}" else "$mode · locked"
-        rootBack.isEnabled = !baseline && remaining > 0
-        if (remaining > 0) status.postDelayed(refresh, remaining)
+  override fun onSaveInstanceState(outState: Bundle) {
+    outState.putString("mode", mode.name)
+    super.onSaveInstanceState(outState)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    render()
+  }
+
+  override fun onStop() {
+    status.removeCallbacks(refresh)
+    super.onStop()
+  }
+
+  override fun onDestroy() {
+    if (!mode.processOwner) { session.lock() }
+    super.onDestroy()
+  }
+
+  private fun render() {
+    status.removeCallbacks(refresh)
+    val active = session.active
+    status.text = if (active) {
+      getString(R.string.status_active, mode.name, session.ids.size, session.deadline)
+    } else {
+      getString(R.string.status_locked, mode.name)
     }
+    rootBack.isEnabled = mode.customBack && active && isTaskRoot && !isInMultiWindowMode
+    if (active && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+      status.postDelayed(refresh, session.remaining.coerceAtLeast(1))
+    }
+  }
 }

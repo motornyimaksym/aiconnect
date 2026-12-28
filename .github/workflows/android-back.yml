@@ -1,0 +1,34 @@
+# Exercise the standalone reproduction only when its files change.
+name: Android Back
+on:
+  pull_request:
+    paths: ['experiments/android-back/**', '.github/workflows/android-back.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: experiments/android-back
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build and test on API 35
+        run: |
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'emulator' "$image"
+          echo no | avdmanager create avd -n back -k "$image"
+          sudo chown "$USER" /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -avd back -no-window -no-snapshot -no-audio -gpu swiftshader_indirect &
+          trap 'adb emu kill || true' EXIT
+          adb wait-for-device
+          until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
+          adb shell svc power stayon true
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          ./gradlew testDebugUnitTest lintDebug connectedDebugAndroidTest
