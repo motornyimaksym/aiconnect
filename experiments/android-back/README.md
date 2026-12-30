@@ -25,6 +25,23 @@ Lock ends both sessions. The first session sets a 30-minute elapsed-time deadlin
 The older API 31 and 33 controls in the [full study][study] kept the task alive.
 This one-screen sample has no approval UI or transport. Its results cannot establish the private wallet's cause.
 
+### Launcher first, then Chrome
+
+Select BASELINE with the command above, then run `adb shell am force-stop demo.back` once to start fresh.
+Tap the icon, start two sessions, and tap this link on a page in Chrome. Press Back immediately and reopen
+Back Lab from its icon. Repeat with COMBINED in both the command and the link.
+
+```html
+<a href="intent://open#Intent;scheme=backlab;package=demo.back;S.mode=BASELINE;end">Open Back Lab</a>
+```
+
+The [Redmi 12 reviewer](https://github.com/tensorpass/aiconnect/pull/2049#issuecomment-8182546399)
+saw BASELINE lock and COMBINED keep both sessions. On the API 35 emulator, Android kept the launcher
+task and BASELINE retained both sessions. The tests simulate Chrome's `VIEW` with `NEW_TASK | CLEAR_TOP`.
+
+**HyperOS:** If the first test hangs at launch, temporarily enable **Open new windows while running in the
+background** for Back Lab in system settings. Restore the previous setting after testing.
+
 [Full study, video and test archive][study]
 
 [study]: https://github.com/motornyimaksym/aiconnect/pull/1

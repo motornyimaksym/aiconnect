@@ -8,6 +8,8 @@ import android.view.View
 import androidx.lifecycle.Lifecycle.State
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -47,13 +49,15 @@ class WalletTest {
     val task: Int,
   )
 
+  private fun connect(activity: WalletActivity): Connected {
+    repeat(2) { activity.findViewById<View>(R.id.start).performClick() }
+    assertEquals(2, activity.session.ids.size)
+    return Connected(activity, activity.session.ids.toSet(), activity.session.deadline, activity.taskId)
+  }
+
   private fun connect(scenario: ActivityScenario<WalletActivity>): Connected {
     lateinit var original: Connected
-    scenario.onActivity { activity ->
-      repeat(2) { activity.findViewById<View>(R.id.start).performClick() }
-      assertEquals(2, activity.session.ids.size)
-      original = Connected(activity, activity.session.ids.toSet(), activity.session.deadline, activity.taskId)
-    }
+    scenario.onActivity { original = connect(it) }
     return original
   }
 
@@ -153,4 +157,48 @@ class WalletTest {
     openIcon()
     assertEquals(before, device.findObject(status).text)
   }
+
+  private fun resumedWallet(): WalletActivity {
+    lateinit var activity: WalletActivity
+    runner.runOnMainSync {
+      activity = ActivityLifecycleMonitorRegistry.getInstance()
+        .getActivitiesInStage(Stage.RESUMED).filterIsInstance<WalletActivity>().single()
+    }
+    return activity
+  }
+
+  private fun launcherBrowserBack(mode: Mode) {
+    launch(mode).use { it.onActivity { activity -> activity.finishAndRemoveTask() } }
+    openIcon()
+    val activity = resumedWallet()
+    lateinit var original: Connected
+    runner.runOnMainSync {
+      assertEquals(mode, activity.mode)
+      assertEquals(Intent.ACTION_MAIN, activity.intent.action)
+      original = connect(activity)
+    }
+    device.pressHome()
+    assertTrue(device.wait(Until.gone(status), timeout))
+    // Chrome used NEW_TASK | CLEAR_TOP on API 35. Preserve the existing launcher task.
+    val result = device.executeShellCommand(
+      "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE " +
+        "-f 0x14000000 -d backlab://open -p ${context.packageName}",
+    )
+    assertTrue(result, result.contains("Status: ok"))
+    assertTrue(device.wait(Until.hasObject(status), timeout))
+    back()
+    openIcon()
+    val reopened = resumedWallet()
+    runner.runOnMainSync {
+      val destroyed = original.activity.lifecycle.currentState == State.DESTROYED
+      assertEquals(mode, reopened.mode)
+      if (!destroyed) { assertSame(original.activity, reopened) }
+      val retained = mode.processOwner || !destroyed
+      assertEquals(if (retained) original.ids else emptySet(), reopened.session.ids)
+      assertEquals(if (retained) original.deadline else 0L, reopened.session.deadline)
+    }
+  }
+
+  @Test fun baselineLauncherBrowserBack() { launcherBrowserBack(Mode.BASELINE) }
+  @Test fun combinedLauncherBrowserBack() { launcherBrowserBack(Mode.COMBINED) }
 }
