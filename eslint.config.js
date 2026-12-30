@@ -22,6 +22,7 @@ const STYLE_RULES = {
 export default tseslint.config(
   {
     ignores: [
+      'experiments/android-back/build/**', // Gradle generates JavaScript for local test reports.
       '**/dist/**', '**/node_modules/**', '**/.tmp/**', '**/test-results/**',
       // What next build writes in the Next.js example.
       '**/.next/**', '**/next-env.d.ts',

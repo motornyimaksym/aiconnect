@@ -1,0 +1,7 @@
+<!-- Localized screen labels. -->
+<resources>
+  <string name="start_session">启动模拟会话</string>
+  <string name="lock_session">锁定</string>
+  <string name="status_locked">%1$s · 已锁定</string>
+  <string name="status_active">%1$s · %2$d 个会话 · 锁定时间 %3$d</string>
+</resources>

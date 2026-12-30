@@ -1,0 +1,7 @@
+<!-- Localized screen labels. -->
+<resources>
+  <string name="start_session">התחלת הפעלה מדומה</string>
+  <string name="lock_session">נעילה</string>
+  <string name="status_locked">%1$s · נעול</string>
+  <string name="status_active">%1$s · מספר הפעלות %2$d · מועד נעילה %3$d</string>
+</resources>
